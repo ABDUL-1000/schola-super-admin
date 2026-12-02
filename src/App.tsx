@@ -14,7 +14,7 @@ import type {
   SubscriptionTransaction,
   TenantSchool,
 } from '@/types';
-import { api, clearStoredAuth, getStoredToken, getStoredUser, setStoredAuth } from '@/lib/api';
+import { api, clearStoredAuth, getStoredToken, getStoredUser, setStoredAuth, watchSessionExpiry } from '@/lib/api';
 import { useTheme } from '@/context/ThemeContext';
 import { isKnownRoute, useRouter, type NavTab } from '@/context/RouterContext';
 import { AppLayout } from '@/components/Layout';
@@ -30,6 +30,7 @@ import { RecordManualPaymentModal } from '@/components/RecordManualPaymentModal'
 import { ImpersonationModal } from '@/components/ImpersonationBanner';
 import { DeleteSchoolModal, SuspendSchoolModal } from '@/components/SchoolLifecycleModals';
 import { DemoRequestsView } from '@/components/DemoRequestsView';
+import { FeePaymentsView } from '@/components/FeePaymentsView';
 import { AiUsageView } from '@/components/AiUsageView';
 
 const DEFAULT_PRICING: PlatformPricingConfig = {
@@ -65,8 +66,9 @@ const PAGES: Record<NavTab, { title: string; description: string; doc: string }>
   onboarding: { title: 'Approvals', description: 'New schools waiting for you. Approving emails them a link to finish setting up.', doc: 'Approvals' },
   demos: { title: 'Demo requests', description: 'Schools that asked for a demo on the website. Call or WhatsApp them, then update the status.', doc: 'Demo requests' },
   tenants: { title: 'Schools', description: 'Every school on Schola: plans, billing, suspension and deletion.', doc: 'Schools' },
-  reconciliation: { title: 'Payments', description: 'Confirm bank transfers and record payments you received.', doc: 'Payments' },
+  reconciliation: { title: 'Subscriptions', description: 'School subscription payments: Paystack payments confirm themselves; confirm bank transfers and record payments you received.', doc: 'Subscriptions' },
   pricing: { title: 'Pricing', description: 'The standard price schools pay.', doc: 'Pricing' },
+  fees: { title: 'Fee payments', description: "Online school-fee payments, Schola's fee per payment, and each school's payout account.", doc: 'Fee payments' },
   ai: { title: 'AI usage', description: "How much AI each school uses, the default limits every school gets, and limits for individual schools.", doc: 'AI usage' },
 };
 
@@ -103,7 +105,12 @@ export const App: React.FC = () => {
       navigate('/login');
     };
     window.addEventListener('auth-logout', onLogout);
-    return () => window.removeEventListener('auth-logout', onLogout);
+    // Expired sessions sign out even when the admin is idle.
+    const stopWatch = watchSessionExpiry();
+    return () => {
+      window.removeEventListener('auth-logout', onLogout);
+      stopWatch();
+    };
   }, [navigate]);
 
   useEffect(() => {
@@ -410,6 +417,7 @@ export const App: React.FC = () => {
             )}
             {currentTab === 'pricing' && <GlobalPricingView pricing={pricing} onSavePricing={savePricing} isLoading={isLoading} />}
             {currentTab === 'ai' && <AiUsageView />}
+            {currentTab === 'fees' && <FeePaymentsView />}
           </div>
         )}
       </AppLayout>

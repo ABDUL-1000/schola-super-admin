@@ -12,11 +12,13 @@ import {
   Moon,
   Sun,
   RefreshCw,
+  Banknote,
   X,
 } from 'lucide-react';
 import type { AdminUser } from '@/types';
 import type { NavTab } from '@/context/RouterContext';
 import { useTheme } from '@/context/ThemeContext';
+import { NotificationBell } from '@/components/NotificationBell';
 import { cx } from '@/components/ui';
 
 const NAV: Array<{ tab: NavTab; label: string; icon: React.ReactNode }> = [
@@ -24,7 +26,8 @@ const NAV: Array<{ tab: NavTab; label: string; icon: React.ReactNode }> = [
   { tab: 'onboarding', label: 'Approvals', icon: <UserCheck className="size-4" /> },
   { tab: 'tenants', label: 'Schools', icon: <School className="size-4" /> },
   { tab: 'demos', label: 'Demo requests', icon: <CalendarClock className="size-4" /> },
-  { tab: 'reconciliation', label: 'Payments', icon: <Receipt className="size-4" /> },
+  { tab: 'reconciliation', label: 'Subscriptions', icon: <Receipt className="size-4" /> },
+  { tab: 'fees', label: 'Fee payments', icon: <Banknote className="size-4" /> },
   { tab: 'pricing', label: 'Pricing', icon: <Tags className="size-4" /> },
   { tab: 'ai', label: 'AI usage', icon: <Sparkles className="size-4" /> },
 ];
@@ -168,6 +171,8 @@ export const AppLayout: React.FC<{
               <Brand />
             </div>
           </div>
+          <div className="flex items-center gap-1">
+          <NotificationBell />
           <button
             type="button"
             onClick={onRefresh}
@@ -177,6 +182,7 @@ export const AppLayout: React.FC<{
             <RefreshCw className={cx('size-4', isLoading && 'animate-spin')} />
             <span className="hidden sm:inline">{isLoading ? 'Refreshing…' : 'Refresh'}</span>
           </button>
+          </div>
         </header>
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
       </div>

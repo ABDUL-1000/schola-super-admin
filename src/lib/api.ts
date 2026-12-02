@@ -85,6 +85,42 @@ apiClient.interceptors.response.use(
   },
 );
 
+/** When the stored token expires (ms since epoch), or null. */
+const tokenExpiry = (token: string | null): number | null => {
+  try {
+    const part = token?.split('.')[1];
+    if (!part) return null;
+    const json = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof json.exp === 'number' ? json.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Sign out the moment the session token expires, even if the admin is idle:
+ * checks every 30 seconds and when the tab is focused. Returns a cleanup function.
+ */
+export function watchSessionExpiry(): () => void {
+  const check = () => {
+    const token = getStoredToken();
+    const exp = tokenExpiry(token);
+    if (token && exp !== null && Date.now() >= exp) {
+      clearStoredAuth();
+      window.dispatchEvent(new Event('auth-logout'));
+    }
+  };
+  check();
+  const timer = window.setInterval(check, 30_000);
+  window.addEventListener('focus', check);
+  document.addEventListener('visibilitychange', check);
+  return () => {
+    window.clearInterval(timer);
+    window.removeEventListener('focus', check);
+    document.removeEventListener('visibilitychange', check);
+  };
+}
+
 export const api = {
   // Auth
   async login(email: string, password: string): Promise<{ admin: AdminUser; accessToken: string }> {
