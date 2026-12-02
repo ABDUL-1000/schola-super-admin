@@ -133,6 +133,7 @@ export const api = {
       subscriptionExpiresAt?: string | null;
       gracePeriodEndsAt?: string | null;
       planLimits?: { students?: number | null; staff?: number | null } | null;
+      institutionType?: string;
     },
   ): Promise<{ school: TenantSchool; computedBilling: any }> {
     const res = await apiClient.put(`/tenants/${id}`, data);

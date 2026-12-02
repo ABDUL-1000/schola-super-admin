@@ -111,6 +111,7 @@ export interface TenantSchool {
   plan?: EffectivePlan;
   /** Free-plan limits agreed for this school (empty = standard 100 students / 10 staff). */
   planLimits?: { students?: number; staff?: number } | null;
+  institutionType?: InstitutionType;
 }
 
 export type PlanState = 'TRIAL' | 'PAID' | 'FREE';
@@ -293,3 +294,11 @@ export interface AiUsageOverview {
   totals: { teacherToday: number; tutorToday: number; month: number; tokensMonth: number };
   schools: AiSchoolUsage[];
 }
+
+export type InstitutionType = 'BASIC_SECONDARY' | 'UNIVERSITY' | 'POLYTECHNIC' | 'COLLEGE_OF_EDUCATION';
+export const INSTITUTION_TYPES: Array<{ value: InstitutionType; label: string }> = [
+  { value: 'BASIC_SECONDARY', label: 'Nursery, primary & secondary' },
+  { value: 'UNIVERSITY', label: 'University' },
+  { value: 'POLYTECHNIC', label: 'Polytechnic' },
+  { value: 'COLLEGE_OF_EDUCATION', label: 'College of Education' },
+];

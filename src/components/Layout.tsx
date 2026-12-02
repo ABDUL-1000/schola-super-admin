@@ -131,7 +131,7 @@ export const AppLayout: React.FC<{
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="min-h-screen bg-app text-slate-900 dark:text-slate-100">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:block">
         <SidebarBody currentTab={currentTab} onSelect={select} badges={badges} admin={admin} onLogout={onLogout} />
       </aside>

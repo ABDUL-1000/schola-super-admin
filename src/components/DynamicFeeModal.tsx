@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import type { BillingModel, PlatformPricingConfig, SubscriptionStatus, SubscriptionTier, TenantSchool } from '@/types';
+import type { BillingModel, PlatformPricingConfig, SubscriptionStatus, SubscriptionTier, TenantSchool, InstitutionType } from '@/types';
+import { INSTITUTION_TYPES } from '@/types';
 import { Button, Field, Input, Modal, MoneyInput, Segmented, Select, Textarea, naira } from '@/components/ui';
 
 interface DynamicFeeModalProps {
@@ -21,6 +22,7 @@ interface DynamicFeeModalProps {
       subscriptionExpiresAt: string | null;
       gracePeriodEndsAt: string | null;
       planLimits: { students?: number | null; staff?: number | null } | null;
+      institutionType?: string;
     },
   ) => Promise<void>;
 }
@@ -39,6 +41,7 @@ const Form: React.FC<{ school: TenantSchool } & Omit<DynamicFeeModalProps, 'scho
   const [lockReason, setLockReason] = useState(school.lockReason || '');
   const [maxStudents, setMaxStudents] = useState(school.planLimits?.students != null ? String(school.planLimits.students) : '');
   const [maxStaff, setMaxStaff] = useState(school.planLimits?.staff != null ? String(school.planLimits.staff) : '');
+  const [institution, setInstitution] = useState<InstitutionType>(school.institutionType ?? 'BASIC_SECONDARY');
   const [busy, setBusy] = useState(false);
 
   // Live bill, same rules as the server.
@@ -86,6 +89,7 @@ const Form: React.FC<{ school: TenantSchool } & Omit<DynamicFeeModalProps, 'scho
           maxStudents || maxStaff
             ? { students: maxStudents ? parseInt(maxStudents, 10) : null, staff: maxStaff ? parseInt(maxStaff, 10) : null }
             : null,
+        institutionType: institution,
       });
       onClose();
     } finally {
@@ -113,6 +117,22 @@ const Form: React.FC<{ school: TenantSchool } & Omit<DynamicFeeModalProps, 'scho
       }
     >
       <form id="plan-form" onSubmit={submit} className="space-y-6">
+        <section className="space-y-3">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Institution type</h3>
+            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+              Universities, polytechnics and colleges of education get faculties, departments, courses, credit units and GPA/CGPA instead of classes and terms.
+            </p>
+          </div>
+          <Select value={institution} onChange={(e) => setInstitution(e.target.value as InstitutionType)} className="sm:max-w-xs">
+            {INSTITUTION_TYPES.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </Select>
+        </section>
+
         <section className="space-y-4">
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Price</h3>
           <div className="grid gap-4 sm:grid-cols-2">
