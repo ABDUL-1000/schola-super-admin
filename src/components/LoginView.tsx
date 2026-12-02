@@ -19,7 +19,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, isLoading }) => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 dark:bg-slate-950">
+    <div className="flex min-h-screen items-center justify-center bg-app px-4 py-12">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center text-center">
           <div className="flex size-11 items-center justify-center rounded-xl bg-brand-600 text-lg font-bold text-white">S</div>

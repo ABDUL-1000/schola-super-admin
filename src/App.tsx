@@ -180,6 +180,7 @@ export const App: React.FC = () => {
       subscriptionExpiresAt: string | null;
       gracePeriodEndsAt: string | null;
       planLimits: { students?: number | null; staff?: number | null } | null;
+      institutionType?: string;
     },
   ) => {
     try {
