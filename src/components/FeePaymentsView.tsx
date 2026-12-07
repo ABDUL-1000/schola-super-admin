@@ -33,6 +33,11 @@ interface Overview {
   }>;
   flagged: Array<{ reference: string; school: string; amount: number; reason: string | null; at: string }>;
 }
+interface PayrollWallets {
+  totalHeld: number;
+  inTransit: { amount: number; count: number };
+  wallets: Array<{ schoolId: string; schoolName: string; slug: string; balance: number; toppedUp: number; salariesSent: number; updatedAt: string }>;
+}
 
 const errMsg = (e: any, fallback: string) => e?.response?.data?.message || e?.message || fallback;
 
@@ -40,12 +45,14 @@ export const FeePaymentsView: React.FC = () => {
   const [data, setData] = useState<Overview | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [editing, setEditing] = useState(false);
+  const [wallets, setWallets] = useState<PayrollWallets | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [o, s] = await Promise.all([apiClient.get('/payments/overview'), apiClient.get('/payments/settings')]);
+      const [o, s, w] = await Promise.all([apiClient.get('/payments/overview'), apiClient.get('/payments/settings'), apiClient.get('/payments/payroll-wallets')]);
       setData(o.data.data);
       setSettings(s.data.data);
+      setWallets(w.data.data);
     } catch (e) {
       toast.error(errMsg(e, "Couldn't load payments."));
     }
@@ -87,6 +94,43 @@ export const FeePaymentsView: React.FC = () => {
         <StatCard label="Subscriptions received" value={naira(data.totals.subscriptions)} hint={`${data.totals.subscriptionPayments} payments`} icon={<Receipt className="size-4" />} />
         <StatCard label="Schools taking online payments" value={data.schools.filter((s) => s.active && s.linked).length} hint={`${data.schools.length} have a payout account`} icon={<Landmark className="size-4" />} />
       </div>
+
+      {wallets && wallets.wallets.length > 0 && (
+        <Card>
+          <h2 className="flex items-center gap-2 font-semibold">
+            <Banknote className="size-4" /> Payroll wallets
+          </h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Money schools have topped up to pay salaries. Schola holds it in its Paystack balance, so that balance must always be at least{' '}
+            <span className="font-semibold text-slate-900 dark:text-slate-100">{naira(wallets.totalHeld + wallets.inTransit.amount)}</span>
+            {wallets.inTransit.count > 0 && ` (including ${naira(wallets.inTransit.amount)} in ${wallets.inTransit.count} transfers being sent)`}.
+          </p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
+              <thead className="text-left text-xs text-slate-500">
+                <tr>
+                  <th className="pb-2">School</th>
+                  <th className="pb-2 text-right">Balance</th>
+                  <th className="pb-2 text-right">Topped up</th>
+                  <th className="pb-2 text-right">Sent out (incl. transfer fees)</th>
+                  <th className="pb-2">Last activity</th>
+                </tr>
+              </thead>
+              <tbody>
+                {wallets.wallets.map((w) => (
+                  <tr key={w.schoolId} className="border-t border-slate-100 dark:border-slate-800">
+                    <td className="py-2">{w.schoolName}</td>
+                    <td className="py-2 text-right font-semibold">{naira(w.balance)}</td>
+                    <td className="py-2 text-right">{naira(w.toppedUp)}</td>
+                    <td className="py-2 text-right">{naira(w.salariesSent)}</td>
+                    <td className="py-2 text-xs">{shortDate(w.updatedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
       {data.flagged.length > 0 && (
         <Card>
