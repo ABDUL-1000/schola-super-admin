@@ -182,6 +182,12 @@ export const api = {
     return { message: res.data.message };
   },
 
+  /** Change the email a school signs in with. */
+  async changeTenantEmail(id: string, email: string): Promise<{ message: string }> {
+    const res = await apiClient.put(`/tenants/${id}/email`, { email });
+    return { message: res.data.message };
+  },
+
   async reactivateTenant(id: string): Promise<{ message: string }> {
     const res = await apiClient.post(`/tenants/${id}/reactivate`);
     return { message: res.data.message };

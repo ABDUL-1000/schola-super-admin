@@ -28,7 +28,7 @@ import { GlobalPricingView } from '@/components/GlobalPricingView';
 import { DynamicFeeModal } from '@/components/DynamicFeeModal';
 import { RecordManualPaymentModal } from '@/components/RecordManualPaymentModal';
 import { ImpersonationModal } from '@/components/ImpersonationBanner';
-import { DeleteSchoolModal, SuspendSchoolModal } from '@/components/SchoolLifecycleModals';
+import { ChangeEmailModal, DeleteSchoolModal, SuspendSchoolModal } from '@/components/SchoolLifecycleModals';
 import { DemoRequestsView } from '@/components/DemoRequestsView';
 import { FeePaymentsView } from '@/components/FeePaymentsView';
 import { AiUsageView } from '@/components/AiUsageView';
@@ -95,6 +95,7 @@ export const App: React.FC = () => {
   const [editing, setEditing] = useState<TenantSchool | null>(null);
   const [suspending, setSuspending] = useState<TenantSchool | null>(null);
   const [deleting, setDeleting] = useState<TenantSchool | null>(null);
+  const [changingEmail, setChangingEmail] = useState<TenantSchool | null>(null);
   const [manualPaymentOpen, setManualPaymentOpen] = useState(false);
   const [impersonation, setImpersonation] = useState<any | null>(null);
 
@@ -204,6 +205,7 @@ export const App: React.FC = () => {
     onEditPlan: setEditing,
     onSuspend: setSuspending,
     onDelete: setDeleting,
+    onChangeEmail: setChangingEmail,
     onReactivate: async (s) => {
       try {
         const res = await api.reactivateTenant(s.id);
@@ -244,6 +246,17 @@ export const App: React.FC = () => {
         toast.error(errMsg(err, "Couldn't extend the trial."));
       }
     },
+  };
+
+  const changeEmail = async (s: TenantSchool, email: string) => {
+    try {
+      const res = await api.changeTenantEmail(s.id, email);
+      toast.success(res.message);
+      await fetchData();
+    } catch (err: any) {
+      toast.error(errMsg(err, "Couldn't change the email."));
+      throw err;
+    }
   };
 
   const suspend = async (s: TenantSchool, reason: string) => {
@@ -425,6 +438,7 @@ export const App: React.FC = () => {
       <DynamicFeeModal school={editing} platformPricing={pricing} isOpen={!!editing} onClose={() => setEditing(null)} onSave={saveRates} />
       <SuspendSchoolModal school={suspending} onClose={() => setSuspending(null)} onConfirm={suspend} />
       <DeleteSchoolModal school={deleting} onClose={() => setDeleting(null)} onConfirm={remove} />
+      <ChangeEmailModal school={changingEmail} onClose={() => setChangingEmail(null)} onConfirm={changeEmail} />
       <RecordManualPaymentModal schools={tenants} isOpen={manualPaymentOpen} onClose={() => setManualPaymentOpen(false)} onSubmit={recordPayment} />
       <ImpersonationModal session={impersonation} onClose={() => setImpersonation(null)} />
     </>

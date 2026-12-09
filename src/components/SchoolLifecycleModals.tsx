@@ -60,6 +60,74 @@ export const SuspendSchoolModal: React.FC<{
   );
 };
 
+/** Change the email a school signs in with (they keep their password). */
+export const ChangeEmailModal: React.FC<{
+  school: TenantSchool | null;
+  onClose: () => void;
+  onConfirm: (school: TenantSchool, email: string) => Promise<void>;
+}> = ({ school, onClose, onConfirm }) => {
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setEmail(''), [school?.id]);
+  if (!school) return null;
+
+  const clean = email.trim().toLowerCase();
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean) && clean !== school.email.trim().toLowerCase();
+
+  const submit = async () => {
+    if (!valid) return;
+    setBusy(true);
+    try {
+      await onConfirm(school, clean);
+      onClose();
+    } catch {
+      /* error already shown */
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      busy={busy}
+      size="sm"
+      title={`Change ${school.schoolName}'s sign-in email`}
+      description="Only do this when the school has asked, e.g. they lost access to the old address."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button onClick={submit} loading={busy} disabled={!valid}>
+            Change email
+          </Button>
+        </>
+      }
+    >
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <Field label="Current email">
+          <Input value={school.email} disabled />
+        </Field>
+        <Field label="New email" hint="The school signs in with this from now on. Their password stays the same.">
+          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@school.com" autoFocus />
+        </Field>
+        <ul className="space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+          <li>• We'll email both the old and the new address.</li>
+          <li>• Staff, students and parents aren't affected.</li>
+        </ul>
+      </form>
+    </Modal>
+  );
+};
+
 /** Permanently delete a school. Shows what will be removed and asks for the school's name. */
 export const DeleteSchoolModal: React.FC<{
   school: TenantSchool | null;
