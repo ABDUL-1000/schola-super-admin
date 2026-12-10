@@ -121,6 +121,34 @@ export function watchSessionExpiry(): () => void {
   };
 }
 
+export interface ActivityEntry {
+  id: string;
+  at: string;
+  actorType: 'SCHOOL' | 'STAFF' | 'STUDENT' | 'GUARDIAN' | 'ADMIN' | 'UNKNOWN';
+  actorId: string | null;
+  actorName: string | null;
+  actorRole: string | null;
+  viaAdmin: string | null;
+  action: string;
+  category: string;
+  method: string;
+  path: string;
+  status: number;
+  success: boolean;
+  details: Partial<Record<string, string | number | boolean>> | null;
+  ip: string | null;
+  userAgent: string | null;
+  school?: { id: string; schoolName: string } | null;
+}
+export interface ActivityPage {
+  logs: ActivityEntry[];
+  categories: string[];
+  total: number;
+  page: number;
+  pages: number;
+  keepDays: number;
+}
+
 export const api = {
   // Auth
   async login(email: string, password: string): Promise<{ admin: AdminUser; accessToken: string }> {
@@ -183,6 +211,11 @@ export const api = {
   },
 
   /** Change the email a school signs in with. */
+  async getActivity(params: Record<string, string | number | undefined>): Promise<ActivityPage> {
+    const res = await apiClient.get('/activity', { params });
+    return res.data.data;
+  },
+
   async changeTenantEmail(id: string, email: string): Promise<{ message: string }> {
     const res = await apiClient.put(`/tenants/${id}/email`, { email });
     return { message: res.data.message };

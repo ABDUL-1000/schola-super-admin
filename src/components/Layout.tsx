@@ -7,6 +7,7 @@ import {
   Tags,
   CalendarClock,
   Sparkles,
+  History,
   LogOut,
   Menu,
   Moon,
@@ -30,6 +31,7 @@ const NAV: Array<{ tab: NavTab; label: string; icon: React.ReactNode }> = [
   { tab: 'fees', label: 'Fee payments', icon: <Banknote className="size-4" /> },
   { tab: 'pricing', label: 'Pricing', icon: <Tags className="size-4" /> },
   { tab: 'ai', label: 'AI usage', icon: <Sparkles className="size-4" /> },
+  { tab: 'activity', label: 'Activity', icon: <History className="size-4" /> },
 ];
 
 const Brand = () => (
