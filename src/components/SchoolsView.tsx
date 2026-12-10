@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Ban, CalendarClock, CalendarPlus, LogIn, Mail, PlayCircle, Search, School, Settings2, Trash2 } from 'lucide-react';
+import { Ban, CalendarClock, CalendarPlus, History, LogIn, Mail, PlayCircle, Search, School, Settings2, Trash2 } from 'lucide-react';
 import type { TenantSchool } from '@/types';
 import { APP_DOMAIN } from '@/lib/api';
 import { schoolState, PLAN_LABEL, type SchoolStateKey } from '@/lib/school-status';
@@ -14,6 +14,7 @@ export interface SchoolActions {
   onExtendGrace: (s: TenantSchool) => void;
   onExtendTrial: (s: TenantSchool) => void;
   onChangeEmail: (s: TenantSchool) => void;
+  onViewActivity: (s: TenantSchool) => void;
 }
 
 type Filter = 'all' | 'live' | 'pending' | 'attention' | 'suspended';
@@ -45,6 +46,7 @@ function menuFor(s: TenantSchool, a: SchoolActions): MenuItem[] {
     );
   }
   if (!approved) items.push('divider');
+  items.push({ label: 'View activity log', icon: <History />, onClick: () => a.onViewActivity(s) });
   items.push({ label: 'Change sign-in email', icon: <Mail />, onClick: () => a.onChangeEmail(s) });
   items.push({ label: 'Delete school…', icon: <Trash2 />, onClick: () => a.onDelete(s), danger: true });
   return items;

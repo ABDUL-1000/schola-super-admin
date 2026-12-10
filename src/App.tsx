@@ -32,6 +32,7 @@ import { ChangeEmailModal, DeleteSchoolModal, SuspendSchoolModal } from '@/compo
 import { DemoRequestsView } from '@/components/DemoRequestsView';
 import { FeePaymentsView } from '@/components/FeePaymentsView';
 import { AiUsageView } from '@/components/AiUsageView';
+import { ActivityView } from '@/components/ActivityView';
 
 const DEFAULT_PRICING: PlatformPricingConfig = {
   version: 0,
@@ -69,6 +70,7 @@ const PAGES: Record<NavTab, { title: string; description: string; doc: string }>
   reconciliation: { title: 'Subscriptions', description: 'School subscription payments: Paystack payments confirm themselves; confirm bank transfers and record payments you received.', doc: 'Subscriptions' },
   pricing: { title: 'Pricing', description: 'The standard price schools pay.', doc: 'Pricing' },
   fees: { title: 'Fee payments', description: "Online school-fee payments, Schola's fee per payment, and each school's payout account.", doc: 'Fee payments' },
+  activity: { title: 'Activity', description: 'Who did what across schools: changes by school accounts, staff, students, parents and Schola admins, plus sign-ins and failed sign-ins.', doc: 'Activity' },
   ai: { title: 'AI usage', description: "How much AI each school uses, the default limits every school gets, and limits for individual schools.", doc: 'AI usage' },
 };
 
@@ -96,6 +98,7 @@ export const App: React.FC = () => {
   const [suspending, setSuspending] = useState<TenantSchool | null>(null);
   const [deleting, setDeleting] = useState<TenantSchool | null>(null);
   const [changingEmail, setChangingEmail] = useState<TenantSchool | null>(null);
+  const [activitySchoolId, setActivitySchoolId] = useState('');
   const [manualPaymentOpen, setManualPaymentOpen] = useState(false);
   const [impersonation, setImpersonation] = useState<any | null>(null);
 
@@ -206,6 +209,10 @@ export const App: React.FC = () => {
     onSuspend: setSuspending,
     onDelete: setDeleting,
     onChangeEmail: setChangingEmail,
+    onViewActivity: (s) => {
+      setActivitySchoolId(s.id);
+      setTab('activity');
+    },
     onReactivate: async (s) => {
       try {
         const res = await api.reactivateTenant(s.id);
@@ -430,6 +437,7 @@ export const App: React.FC = () => {
             )}
             {currentTab === 'pricing' && <GlobalPricingView pricing={pricing} onSavePricing={savePricing} isLoading={isLoading} />}
             {currentTab === 'ai' && <AiUsageView />}
+            {currentTab === 'activity' && <ActivityView schools={tenants} schoolId={activitySchoolId} onSchoolChange={setActivitySchoolId} />}
             {currentTab === 'fees' && <FeePaymentsView />}
           </div>
         )}
