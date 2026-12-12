@@ -14,6 +14,8 @@ import {
   Sun,
   RefreshCw,
   Banknote,
+  GraduationCap,
+  BookOpenCheck,
   X,
 } from 'lucide-react';
 import type { AdminUser } from '@/types';
@@ -30,6 +32,8 @@ const NAV: Array<{ tab: NavTab; label: string; icon: React.ReactNode }> = [
   { tab: 'reconciliation', label: 'Subscriptions', icon: <Receipt className="size-4" /> },
   { tab: 'fees', label: 'Fee payments', icon: <Banknote className="size-4" /> },
   { tab: 'pricing', label: 'Pricing', icon: <Tags className="size-4" /> },
+  { tab: 'lessons', label: 'Lesson builder', icon: <BookOpenCheck className="size-4" /> },
+  { tab: 'learning', label: 'Learning prices', icon: <GraduationCap className="size-4" /> },
   { tab: 'ai', label: 'AI usage', icon: <Sparkles className="size-4" /> },
   { tab: 'activity', label: 'Activity', icon: <History className="size-4" /> },
 ];

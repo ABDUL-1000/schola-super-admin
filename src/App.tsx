@@ -31,6 +31,9 @@ import { ImpersonationModal } from '@/components/ImpersonationBanner';
 import { ChangeEmailModal, DeleteSchoolModal, SuspendSchoolModal } from '@/components/SchoolLifecycleModals';
 import { DemoRequestsView } from '@/components/DemoRequestsView';
 import { FeePaymentsView } from '@/components/FeePaymentsView';
+import { LearningPricingView } from '@/components/LearningPricingView';
+import { LessonBuilderView } from '@/components/learn/LessonBuilderView';
+import { LearnSalesView } from '@/components/learn/LearnSalesView';
 import { AiUsageView } from '@/components/AiUsageView';
 import { ActivityView } from '@/components/ActivityView';
 
@@ -69,6 +72,8 @@ const PAGES: Record<NavTab, { title: string; description: string; doc: string }>
   tenants: { title: 'Schools', description: 'Every school on Schola: plans, billing, suspension and deletion.', doc: 'Schools' },
   reconciliation: { title: 'Subscriptions', description: 'School subscription payments: Paystack payments confirm themselves; confirm bank transfers and record payments you received.', doc: 'Subscriptions' },
   pricing: { title: 'Pricing', description: 'The standard price schools pay.', doc: 'Pricing' },
+  lessons: { title: 'Lesson builder', description: 'Make Schola Learn lessons for kids and JSS–SS students: worlds and subjects, units, lessons and their steps. Learners only see a lesson after you publish it.', doc: 'Lesson builder' },
+  learning: { title: 'Learning prices & sales', description: 'What parents pay for Schola Learn lessons, the family discount, which lessons are free, and the payments coming in.', doc: 'Learning prices' },
   fees: { title: 'Fee payments', description: "Online school-fee payments, Schola's fee per payment, and each school's payout account.", doc: 'Fee payments' },
   activity: { title: 'Activity', description: 'Who did what across schools: changes by school accounts, staff, students, parents and Schola admins, plus sign-ins and failed sign-ins.', doc: 'Activity' },
   ai: { title: 'AI usage', description: "How much AI each school uses, the default limits every school gets, and limits for individual schools.", doc: 'AI usage' },
@@ -439,6 +444,13 @@ export const App: React.FC = () => {
             {currentTab === 'ai' && <AiUsageView />}
             {currentTab === 'activity' && <ActivityView schools={tenants} schoolId={activitySchoolId} onSchoolChange={setActivitySchoolId} />}
             {currentTab === 'fees' && <FeePaymentsView />}
+            {currentTab === 'learning' && (
+              <div className="space-y-10">
+                <LearningPricingView />
+                <LearnSalesView />
+              </div>
+            )}
+            {currentTab === 'lessons' && <LessonBuilderView />}
           </div>
         )}
       </AppLayout>
