@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
-export type NavTab = 'overview' | 'onboarding' | 'tenants' | 'demos' | 'reconciliation' | 'pricing' | 'ai' | 'fees' | 'activity' | 'learning' | 'lessons';
+export type NavTab = 'overview' | 'onboarding' | 'tenants' | 'demos' | 'reconciliation' | 'pricing' | 'ai' | 'fees' | 'activity' | 'learning' | 'lessons' | 'centres';
 
 export type RoutePath =
   | '/dashboard'
@@ -14,6 +14,7 @@ export type RoutePath =
   | '/learning'
   | '/lessons'
   | '/activity'
+  | '/exam-centres'
   | '/login';
 
 export const VALID_ROUTES: RoutePath[] = [
@@ -28,6 +29,7 @@ export const VALID_ROUTES: RoutePath[] = [
   '/learning',
   '/lessons',
   '/activity',
+  '/exam-centres',
   '/login',
 ];
 
@@ -49,6 +51,7 @@ const RouterContext = createContext<RouterContextType | undefined>(undefined);
 export const pathToTab = (path: string): NavTab => {
   const clean = path.toLowerCase().replace(/\/$/, '') || '/';
   if (clean.includes('activity')) return 'activity';
+  if (clean.includes('exam-centres')) return 'centres';
   if (clean.includes('lessons')) return 'lessons';
   if (clean.includes('learning')) return 'learning';
   if (clean.includes('ai-usage')) return 'ai';
@@ -83,6 +86,8 @@ export const tabToPath = (tab: NavTab): RoutePath => {
       return '/learning';
     case 'activity':
       return '/activity';
+    case 'centres':
+      return '/exam-centres';
     case 'overview':
     default:
       return '/dashboard';

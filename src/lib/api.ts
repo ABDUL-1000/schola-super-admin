@@ -325,6 +325,24 @@ export const api = {
     return res.data.data;
   },
 
+  // Offline Exam Centres and app installs per school
+  async getExamCentres(params?: { schoolId?: string; removed?: boolean }): Promise<any> {
+    const res = await apiClient.get('/exam-centres', { params: { schoolId: params?.schoolId || undefined, removed: params?.removed ? '1' : undefined } });
+    return res.data.data;
+  },
+  async getAppsPerSchool(): Promise<any> {
+    const res = await apiClient.get('/exam-centres/apps');
+    return res.data.data;
+  },
+  async revokeExamCentre(id: string): Promise<{ message: string }> {
+    const res = await apiClient.post(`/exam-centres/${id}/revoke`);
+    return res.data.data;
+  },
+  async setExamCentreAccess(schoolId: string, allowed: boolean): Promise<{ message: string }> {
+    const res = await apiClient.put(`/exam-centres/schools/${schoolId}`, { allowed });
+    return res.data.data;
+  },
+
   // AI usage and limits
   async getAiUsage(): Promise<AiUsageOverview> {
     const res = await apiClient.get('/ai');
