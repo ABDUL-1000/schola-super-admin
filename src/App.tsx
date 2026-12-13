@@ -36,6 +36,7 @@ import { LessonBuilderView } from '@/components/learn/LessonBuilderView';
 import { LearnSalesView } from '@/components/learn/LearnSalesView';
 import { AiUsageView } from '@/components/AiUsageView';
 import { ActivityView } from '@/components/ActivityView';
+import { ExamCentresView } from '@/components/ExamCentresView';
 
 const DEFAULT_PRICING: PlatformPricingConfig = {
   version: 0,
@@ -76,6 +77,11 @@ const PAGES: Record<NavTab, { title: string; description: string; doc: string }>
   learning: { title: 'Learning prices & sales', description: 'What parents pay for Schola Learn lessons, the family discount, which lessons are free, and the payments coming in.', doc: 'Learning prices' },
   fees: { title: 'Fee payments', description: "Online school-fee payments, Schola's fee per payment, and each school's payout account.", doc: 'Fee payments' },
   activity: { title: 'Activity', description: 'Who did what across schools: changes by school accounts, staff, students, parents and Schola admins, plus sign-ins and failed sign-ins.', doc: 'Activity' },
+  centres: {
+    title: 'Exam centres & apps',
+    description: "Schools' offline Exam Centres (online or not, lab PCs, unsynced exams) and Schola's phone apps per school. Remove a centre or turn the Exam Centre off for a school.",
+    doc: 'Exam centres',
+  },
   ai: { title: 'AI usage', description: "How much AI each school uses, the default limits every school gets, and limits for individual schools.", doc: 'AI usage' },
 };
 
@@ -442,6 +448,7 @@ export const App: React.FC = () => {
             )}
             {currentTab === 'pricing' && <GlobalPricingView pricing={pricing} onSavePricing={savePricing} isLoading={isLoading} />}
             {currentTab === 'ai' && <AiUsageView />}
+            {currentTab === 'centres' && <ExamCentresView />}
             {currentTab === 'activity' && <ActivityView schools={tenants} schoolId={activitySchoolId} onSchoolChange={setActivitySchoolId} />}
             {currentTab === 'fees' && <FeePaymentsView />}
             {currentTab === 'learning' && (
