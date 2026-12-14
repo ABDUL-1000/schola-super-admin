@@ -3,6 +3,7 @@
  * spacing, colours and wording stay the same everywhere.
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Loader2, MoreHorizontal, X } from 'lucide-react';
 
 export const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(' ');
@@ -252,7 +253,9 @@ export const Modal: React.FC<{
 
   if (!open) return null;
   const width = size === 'sm' ? 'sm:max-w-md' : size === 'lg' ? 'sm:max-w-3xl' : 'sm:max-w-xl';
-  return (
+  // Drawn on <body>: a parent with a blur or transform (like the sticky top bar)
+  // would otherwise pin this "full screen" overlay to itself instead of the screen.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-slate-900/40 dark:bg-black/60" onClick={() => !busy && onClose()} />
       <div className={cx('relative flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-white shadow-xl dark:bg-slate-900 sm:rounded-2xl', width)}>
@@ -278,7 +281,8 @@ export const Modal: React.FC<{
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 
