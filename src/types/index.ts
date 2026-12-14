@@ -109,6 +109,8 @@ export interface TenantSchool {
   createdAt: string;
   /** What the school can use right now: its trial, the paid tier, or the free plan. */
   plan?: EffectivePlan;
+  /** The plan the school pays for (null: none chosen yet). */
+  planId?: string | null;
   /** Free-plan limits agreed for this school (empty = standard 100 students / 10 staff). */
   planLimits?: { students?: number; staff?: number } | null;
   institutionType?: InstitutionType;

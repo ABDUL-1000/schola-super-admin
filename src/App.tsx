@@ -25,6 +25,7 @@ import { SchoolsView, type SchoolActions } from '@/components/SchoolsView';
 import { OnboardingQueue } from '@/components/OnboardingQueue';
 import { ReconciliationQueue } from '@/components/ReconciliationQueue';
 import { GlobalPricingView } from '@/components/GlobalPricingView';
+import { PlansView } from '@/components/PlansView';
 import { DynamicFeeModal } from '@/components/DynamicFeeModal';
 import { RecordManualPaymentModal } from '@/components/RecordManualPaymentModal';
 import { ImpersonationModal } from '@/components/ImpersonationBanner';
@@ -72,7 +73,7 @@ const PAGES: Record<NavTab, { title: string; description: string; doc: string }>
   demos: { title: 'Demo requests', description: 'Schools that asked for a demo on the website. Call or WhatsApp them, then update the status.', doc: 'Demo requests' },
   tenants: { title: 'Schools', description: 'Every school on Schola: plans, billing, suspension and deletion.', doc: 'Schools' },
   reconciliation: { title: 'Subscriptions', description: 'School subscription payments: Paystack payments confirm themselves; confirm bank transfers and record payments you received.', doc: 'Subscriptions' },
-  pricing: { title: 'Pricing', description: 'The standard price schools pay.', doc: 'Pricing' },
+  pricing: { title: 'Plans & pricing', description: 'The plans schools choose from, what each includes, and what they pay.', doc: 'Pricing' },
   lessons: { title: 'Lesson builder', description: 'Make Schola Learn lessons for kids and JSS–SS students: worlds and subjects, units, lessons and their steps. Learners only see a lesson after you publish it.', doc: 'Lesson builder' },
   learning: { title: 'Learning prices & sales', description: 'What parents pay for Schola Learn lessons, the family discount, which lessons are free, and the payments coming in.', doc: 'Learning prices' },
   fees: { title: 'Fee payments', description: "Online school-fee payments, Schola's fee per payment, and each school's payout account.", doc: 'Fee payments' },
@@ -203,6 +204,7 @@ export const App: React.FC = () => {
       gracePeriodEndsAt: string | null;
       planLimits: { students?: number | null; staff?: number | null } | null;
       institutionType?: string;
+      planId?: string | null;
     },
   ) => {
     try {
@@ -446,7 +448,12 @@ export const App: React.FC = () => {
             {currentTab === 'reconciliation' && (
               <ReconciliationQueue transactions={transactions} onApprove={approvePayment} onReject={rejectPayment} onOpenManualModal={() => setManualPaymentOpen(true)} isLoading={isLoading} />
             )}
-            {currentTab === 'pricing' && <GlobalPricingView pricing={pricing} onSavePricing={savePricing} isLoading={isLoading} />}
+            {currentTab === 'pricing' && (
+              <div className="space-y-10">
+                <PlansView />
+                <GlobalPricingView pricing={pricing} onSavePricing={savePricing} isLoading={isLoading} />
+              </div>
+            )}
             {currentTab === 'ai' && <AiUsageView />}
             {currentTab === 'centres' && <ExamCentresView />}
             {currentTab === 'activity' && <ActivityView schools={tenants} schoolId={activitySchoolId} onSchoolChange={setActivitySchoolId} />}

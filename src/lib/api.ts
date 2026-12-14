@@ -198,6 +198,7 @@ export const api = {
       gracePeriodEndsAt?: string | null;
       planLimits?: { students?: number | null; staff?: number | null } | null;
       institutionType?: string;
+      planId?: string | null;
     },
   ): Promise<{ school: TenantSchool; computedBilling: any }> {
     const res = await apiClient.put(`/tenants/${id}`, data);
@@ -382,5 +383,45 @@ export const api = {
   ): Promise<{ message: string; emailSent: boolean; school: any }> {
     const res = await apiClient.post(`/onboarding/${id}/action`, data);
     return { message: res.data.message, emailSent: res.data.data?.emailSent !== false, school: res.data.data };
+  },
+};
+
+// ── Plans (Free, Basic, Pro, Elite…) and extra modules per school ──
+export interface ModuleInfo { key: string; label: string; description: string }
+export interface SubscriptionPlan {
+  id: string;
+  key: string;
+  name: string;
+  tagline: string | null;
+  pricePerStudent: number;
+  billedStudentCap: number;
+  minimumStudents: number;
+  maxStudents: number | null;
+  maxStaff: number | null;
+  maxBranches: number | null;
+  maxCbtExams: number | null;
+  modules: string[];
+  isPublic: boolean;
+  isActive: boolean;
+  sortOrder: number;
+  schools?: number;
+}
+export interface ModuleGrant { id?: string; module: string; until: string | null; note: string | null }
+
+export const plansApi = {
+  async list(): Promise<{ plans: SubscriptionPlan[]; modules: ModuleInfo[] }> {
+    return (await apiClient.get('/plans')).data.data;
+  },
+  async create(data: Partial<SubscriptionPlan>): Promise<{ message: string }> {
+    return (await apiClient.post('/plans', data)).data;
+  },
+  async update(id: string, data: Partial<SubscriptionPlan>): Promise<{ message: string }> {
+    return (await apiClient.put(`/plans/${id}`, data)).data;
+  },
+  async grants(schoolId: string): Promise<{ grants: ModuleGrant[]; modules: ModuleInfo[] }> {
+    return (await apiClient.get(`/tenants/${schoolId}/modules`)).data.data;
+  },
+  async setGrants(schoolId: string, grants: ModuleGrant[]): Promise<{ message: string }> {
+    return (await apiClient.put(`/tenants/${schoolId}/modules`, { grants })).data;
   },
 };

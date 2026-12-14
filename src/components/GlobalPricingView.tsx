@@ -57,9 +57,10 @@ export const GlobalPricingView: React.FC<GlobalPricingViewProps> = ({ pricing, o
   return (
     <form onSubmit={submit} className="max-w-3xl space-y-6">
       <Card>
-        <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Standard price</h2>
+        <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Schools without a plan</h2>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          What a school pays per student each term, unless you've agreed a different price with that school.
+          Only for schools that paid before plans existed (they keep everything until that payment ends) and for manual payments recorded
+          without a plan. Everyone else pays their plan's price.
         </p>
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
           <Field label="Price per student, per term">
