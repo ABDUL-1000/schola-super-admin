@@ -1,4 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { plansApi, type ModuleGrant, type ModuleInfo, type SubscriptionPlan } from '@/lib/api';
 import type { BillingModel, PlatformPricingConfig, SubscriptionStatus, SubscriptionTier, TenantSchool, InstitutionType } from '@/types';
 import { INSTITUTION_TYPES } from '@/types';
 import { Button, Field, Input, Modal, MoneyInput, Segmented, Select, Textarea, naira } from '@/components/ui';
@@ -23,6 +25,7 @@ interface DynamicFeeModalProps {
       gracePeriodEndsAt: string | null;
       planLimits: { students?: number | null; staff?: number | null } | null;
       institutionType?: string;
+      planId?: string | null;
     },
   ) => Promise<void>;
 }
@@ -43,13 +46,31 @@ const Form: React.FC<{ school: TenantSchool } & Omit<DynamicFeeModalProps, 'scho
   const [maxStaff, setMaxStaff] = useState(school.planLimits?.staff != null ? String(school.planLimits.staff) : '');
   const [institution, setInstitution] = useState<InstitutionType>(school.institutionType ?? 'BASIC_SECONDARY');
   const [busy, setBusy] = useState(false);
+  const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
+  const [catalog, setCatalog] = useState<ModuleInfo[]>([]);
+  const [planId, setPlanId] = useState<string>(school.planId ?? '');
+  const [grants, setGrants] = useState<ModuleGrant[]>([]);
+  const [grantsLoaded, setGrantsLoaded] = useState(false);
+  useEffect(() => {
+    void plansApi.list().then((r) => {
+      setPlans(r.plans.filter((p) => p.key !== 'free'));
+      setCatalog(r.modules);
+    });
+    void plansApi.grants(school.id).then((r) => {
+      setGrants(r.grants.map((g) => ({ module: g.module, until: g.until ? g.until.split('T')[0] : null, note: g.note })));
+      setGrantsLoaded(true);
+    });
+  }, [school.id]);
+  const chosen = plans.find((p) => p.id === planId) ?? null;
 
   // Live bill, same rules as the server.
   const bill = useMemo(() => {
-    const base = platformPricing.standardRatePerStudent;
-    const effFloor = floor ? parseInt(floor, 10) : platformPricing.minimumStudentFloor;
+    // The chosen plan's price, cap and minimum (else the old platform defaults).
+    const base = chosen ? chosen.pricePerStudent : platformPricing.standardRatePerStudent;
+    const effFloor = floor ? parseInt(floor, 10) : chosen ? chosen.minimumStudents : platformPricing.minimumStudentFloor;
+    const capSetting = chosen ? chosen.billedStudentCap : platformPricing.maximumBilledStudents;
     // Same rules as the server: at least the minimum, at most the cap (never below the minimum).
-    const cap = platformPricing.maximumBilledStudents > 0 ? Math.max(platformPricing.maximumBilledStudents, effFloor) : 0;
+    const cap = capSetting > 0 ? Math.max(capSetting, effFloor) : 0;
     const floored = Math.max(school.activeStudentCount, effFloor);
     const capped = cap > 0 && floored > cap;
     const billable = capped ? cap : floored;
@@ -64,11 +85,11 @@ const Form: React.FC<{ school: TenantSchool } & Omit<DynamicFeeModalProps, 'scho
     const used = r > 0 ? r : base;
     return {
       total: billable * used,
-      how: `${billable} students × ${naira(used)} ${r > 0 ? '(agreed price)' : '(standard price)'}${
+      how: `${billable} students × ${naira(used)} ${r > 0 ? '(agreed price)' : chosen ? `(${chosen.name} price)` : '(standard price)'}${
         capped ? `, capped at ${cap} (${school.activeStudentCount} active)` : billable > school.activeStudentCount ? `, minimum of ${effFloor}` : ''
       }`,
     };
-  }, [model, rate, flat, floor, platformPricing, school.activeStudentCount]);
+  }, [model, rate, flat, floor, platformPricing, school.activeStudentCount, chosen]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,7 +111,11 @@ const Form: React.FC<{ school: TenantSchool } & Omit<DynamicFeeModalProps, 'scho
             ? { students: maxStudents ? parseInt(maxStudents, 10) : null, staff: maxStaff ? parseInt(maxStaff, 10) : null }
             : null,
         institutionType: institution,
+        planId: planId || null,
       });
+      if (grantsLoaded) {
+        await plansApi.setGrants(school.id, grants).catch((err) => toast.error(err?.response?.data?.message || "Couldn't save the extra modules."));
+      }
       onClose();
     } finally {
       setBusy(false);
@@ -133,7 +158,56 @@ const Form: React.FC<{ school: TenantSchool } & Omit<DynamicFeeModalProps, 'scho
           </Select>
         </section>
 
-        <section className="space-y-4">
+        <section className="space-y-3">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Plan</h3>
+            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+              What they get while paid up. Schools normally choose and pay themselves; set it here for offline payments or deals.
+            </p>
+          </div>
+          <Select value={planId} onChange={(e) => setPlanId(e.target.value)} className="sm:max-w-xs">
+            <option value="">No plan (paid before plans: everything)</option>
+            {plans.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} · {naira(p.pricePerStudent)}/student{p.isActive ? '' : ' (off)'}
+              </option>
+            ))}
+          </Select>
+          {chosen && <p className="text-xs text-slate-500">Includes: {catalog.filter((m) => chosen.modules.includes(m.key)).map((m) => m.label).join(', ') || 'the basics only'}.</p>}
+        </section>
+
+        <section className="space-y-3 border-t border-slate-200 pt-6 dark:border-slate-800">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Extra modules</h3>
+            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Give this school something outside its plan, for good or until a date (pilots, deals, support).</p>
+          </div>
+          {grants.map((g, i) => (
+            <div key={i} className="grid gap-2 sm:grid-cols-[1fr_9rem_1fr_auto] sm:items-center">
+              <Select value={g.module} onChange={(e) => setGrants(grants.map((x, j) => (j === i ? { ...x, module: e.target.value } : x)))}>
+                {catalog.map((m) => (
+                  <option key={m.key} value={m.key}>
+                    {m.label}
+                  </option>
+                ))}
+              </Select>
+              <Input type="date" value={g.until ?? ''} onChange={(e) => setGrants(grants.map((x, j) => (j === i ? { ...x, until: e.target.value || null } : x)))} aria-label="Until" />
+              <Input value={g.note ?? ''} onChange={(e) => setGrants(grants.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))} placeholder="Note (optional)" />
+              <Button variant="ghost" size="sm" onClick={() => setGrants(grants.filter((_, j) => j !== i))}>
+                Remove
+              </Button>
+            </div>
+          ))}
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!catalog.length}
+            onClick={() => setGrants([...grants, { module: catalog.find((m) => !grants.some((g) => g.module === m.key))?.key ?? catalog[0].key, until: null, note: null }])}
+          >
+            Add a module
+          </Button>
+        </section>
+
+        <section className="space-y-4 border-t border-slate-200 pt-6 dark:border-slate-800">
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Price</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -149,8 +223,8 @@ const Form: React.FC<{ school: TenantSchool } & Omit<DynamicFeeModalProps, 'scho
               />
             </div>
             {model !== 'FLAT_FEE_TERM' && (
-              <Field label="Agreed price per student" hint={`Empty = standard price (${naira(platformPricing.standardRatePerStudent)}).`}>
-                <MoneyInput step="50" value={rate} onChange={(e) => setRate(e.target.value)} placeholder={String(platformPricing.standardRatePerStudent)} />
+              <Field label="Agreed price per student" hint={`Empty = ${chosen ? `${chosen.name}'s` : 'standard'} price (${naira(chosen ? chosen.pricePerStudent : platformPricing.standardRatePerStudent)}).`}>
+                <MoneyInput step="50" value={rate} onChange={(e) => setRate(e.target.value)} placeholder={String(chosen ? chosen.pricePerStudent : platformPricing.standardRatePerStudent)} />
               </Field>
             )}
             {model !== 'PER_STUDENT_TERM' && (
@@ -178,7 +252,7 @@ const Form: React.FC<{ school: TenantSchool } & Omit<DynamicFeeModalProps, 'scho
               Right now: <strong className="text-slate-900 dark:text-white">{school.plan.label}</strong>
               {school.plan.state === 'TRIAL' && ' (every feature unlocked)'}
               {school.plan.state === 'FREE' && ` (up to ${school.plan.limits.students} students and ${school.plan.limits.staff} staff, watermarked report cards, no publishing or AI)`}
-              {school.plan.state === 'PAID' && ' (every feature)'}
+              {school.plan.state === 'PAID' && (chosen ? ` (${chosen.name})` : ' (every feature)')}
               . To give them a paid plan, set Status to Active and the Paid until date.
             </p>
           )}
