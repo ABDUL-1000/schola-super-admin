@@ -321,6 +321,9 @@ export const api = {
     auditorNote?: string;
     appliedUnitRate?: number;
     billedStudentCount?: number;
+    /** The school's term this pays for; access runs to its last day. */
+    termId?: string;
+    planId?: string;
   }): Promise<any> {
     const res = await apiClient.post('/transactions/manual', data);
     return res.data.data;
@@ -406,7 +409,8 @@ export interface SubscriptionPlan {
   sortOrder: number;
   schools?: number;
 }
-export interface ModuleGrant { id?: string; module: string; until: string | null; note: string | null }
+/** A module added for one school, or (removed: true) switched off for it. */
+export interface ModuleGrant { id?: string; module: string; until: string | null; note: string | null; removed?: boolean }
 
 export const plansApi = {
   async list(): Promise<{ plans: SubscriptionPlan[]; modules: ModuleInfo[] }> {
@@ -424,4 +428,46 @@ export const plansApi = {
   async setGrants(schoolId: string, grants: ModuleGrant[]): Promise<{ message: string }> {
     return (await apiClient.put(`/tenants/${schoolId}/modules`, { grants })).data;
   },
+  /** The school's sessions and terms with dates (latest first). */
+  async calendar(schoolId: string): Promise<{ sessions: SchoolSession[] }> {
+    return (await apiClient.get(`/tenants/${schoolId}/calendar`)).data.data;
+  },
+  /** The school's web address and the old ones still forwarding. */
+  async address(schoolId: string): Promise<SchoolAddress> {
+    return (await apiClient.get(`/tenants/${schoolId}/address`)).data.data;
+  },
+  async checkAddress(schoolId: string, slug: string): Promise<{ slug: string; available: boolean; problem: string | null; url: string | null }> {
+    return (await apiClient.get(`/tenants/${schoolId}/address/check`, { params: { slug } })).data.data;
+  },
+  /** Move the school to a new web address; the old one forwards for 6 months. */
+  async changeAddress(schoolId: string, slug: string): Promise<{ message: string }> {
+    return (await apiClient.put(`/tenants/${schoolId}/address`, { slug })).data;
+  },
+  /** Give a plan free until the end of one of the school's terms. */
+  async freeForTerm(schoolId: string, data: { termId: string; planId: string; note?: string }): Promise<{ message: string }> {
+    return (await apiClient.post(`/tenants/${schoolId}/free-term`, data)).data;
+  },
 };
+
+export interface SchoolAddress {
+  slug: string;
+  url: string;
+  redirects: { slug: string; url: string; expiresAt: string; createdAt: string }[];
+}
+
+export interface SchoolTerm {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  isCurrent: boolean;
+  state: 'PAST' | 'NOW' | 'UPCOMING';
+}
+export interface SchoolSession {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  isCurrent: boolean;
+  terms: SchoolTerm[];
+}

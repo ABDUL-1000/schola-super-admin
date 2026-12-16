@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Ban, CalendarClock, CalendarPlus, History, LogIn, Mail, PlayCircle, Search, School, Settings2, Trash2 } from 'lucide-react';
+import { Ban, CalendarClock, Globe, CalendarPlus, History, LogIn, Mail, PlayCircle, Search, School, Settings2, Trash2 } from 'lucide-react';
 import type { TenantSchool } from '@/types';
 import { APP_DOMAIN } from '@/lib/api';
 import { schoolState, PLAN_LABEL, type SchoolStateKey } from '@/lib/school-status';
@@ -14,6 +14,7 @@ export interface SchoolActions {
   onExtendGrace: (s: TenantSchool) => void;
   onExtendTrial: (s: TenantSchool) => void;
   onChangeEmail: (s: TenantSchool) => void;
+  onChangeAddress: (s: TenantSchool) => void;
   onViewActivity: (s: TenantSchool) => void;
 }
 
@@ -48,9 +49,22 @@ function menuFor(s: TenantSchool, a: SchoolActions): MenuItem[] {
   if (!approved) items.push('divider');
   items.push({ label: 'View activity log', icon: <History />, onClick: () => a.onViewActivity(s) });
   items.push({ label: 'Change sign-in email', icon: <Mail />, onClick: () => a.onChangeEmail(s) });
+  items.push({ label: 'Change web address', icon: <Globe />, onClick: () => a.onChangeAddress(s) });
   items.push({ label: 'Delete school…', icon: <Trash2 />, onClick: () => a.onDelete(s), danger: true });
   return items;
 }
+
+const termDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+/** The term the school is in, with its dates (from the school's own calendar). */
+const TermLine: React.FC<{ s: TenantSchool }> = ({ s }) =>
+  s.currentTerm ? (
+    <div className="mt-1 text-xs text-slate-500 tabular" title={`${s.currentTerm.name}, ${s.currentTerm.session}`}>
+      {s.currentTerm.name} {s.currentTerm.session}: {termDate(s.currentTerm.startDate)} – {termDate(s.currentTerm.endDate)}
+    </div>
+  ) : (
+    <div className="mt-1 text-xs text-slate-400">No current term</div>
+  );
 
 const StatusCell: React.FC<{ s: TenantSchool }> = ({ s }) => {
   const st = schoolState(s);
@@ -125,6 +139,7 @@ export const SchoolsTable: React.FC<{
                       </div>
                     )}
                     {s.plan?.state === 'PAID' && s.customStudentRate ? <div className="text-xs text-slate-500">Agreed rate</div> : null}
+                    <TermLine s={s} />
                   </td>
                 )}
                 <td className="px-4 py-3.5 text-right text-slate-700 tabular dark:text-slate-300">{s.activeStudentCount.toLocaleString()}</td>
@@ -169,6 +184,7 @@ export const SchoolsTable: React.FC<{
                 <span>{s.activeStaffCount} staff</span>
                 {s.onboardingStatus === 'APPROVED' && <span>{naira(s.computedBilling?.totalAmount)}/term</span>}
               </div>
+              <TermLine s={s} />
             </div>
           </li>
         ))}

@@ -29,7 +29,7 @@ import { PlansView } from '@/components/PlansView';
 import { DynamicFeeModal } from '@/components/DynamicFeeModal';
 import { RecordManualPaymentModal } from '@/components/RecordManualPaymentModal';
 import { ImpersonationModal } from '@/components/ImpersonationBanner';
-import { ChangeEmailModal, DeleteSchoolModal, SuspendSchoolModal } from '@/components/SchoolLifecycleModals';
+import { ChangeAddressModal, ChangeEmailModal, DeleteSchoolModal, SuspendSchoolModal } from '@/components/SchoolLifecycleModals';
 import { DemoRequestsView } from '@/components/DemoRequestsView';
 import { FeePaymentsView } from '@/components/FeePaymentsView';
 import { LearningPricingView } from '@/components/LearningPricingView';
@@ -110,6 +110,7 @@ export const App: React.FC = () => {
   const [suspending, setSuspending] = useState<TenantSchool | null>(null);
   const [deleting, setDeleting] = useState<TenantSchool | null>(null);
   const [changingEmail, setChangingEmail] = useState<TenantSchool | null>(null);
+  const [changingAddress, setChangingAddress] = useState<TenantSchool | null>(null);
   const [activitySchoolId, setActivitySchoolId] = useState('');
   const [manualPaymentOpen, setManualPaymentOpen] = useState(false);
   const [impersonation, setImpersonation] = useState<any | null>(null);
@@ -222,6 +223,7 @@ export const App: React.FC = () => {
     onSuspend: setSuspending,
     onDelete: setDeleting,
     onChangeEmail: setChangingEmail,
+    onChangeAddress: setChangingAddress,
     onViewActivity: (s) => {
       setActivitySchoolId(s.id);
       setTab('activity');
@@ -469,10 +471,11 @@ export const App: React.FC = () => {
         )}
       </AppLayout>
 
-      <DynamicFeeModal school={editing} platformPricing={pricing} isOpen={!!editing} onClose={() => setEditing(null)} onSave={saveRates} />
+      <DynamicFeeModal school={editing} platformPricing={pricing} isOpen={!!editing} onClose={() => setEditing(null)} onSave={saveRates} onChanged={fetchData} />
       <SuspendSchoolModal school={suspending} onClose={() => setSuspending(null)} onConfirm={suspend} />
       <DeleteSchoolModal school={deleting} onClose={() => setDeleting(null)} onConfirm={remove} />
       <ChangeEmailModal school={changingEmail} onClose={() => setChangingEmail(null)} onConfirm={changeEmail} />
+      <ChangeAddressModal school={changingAddress} onClose={() => setChangingAddress(null)} onChanged={fetchData} />
       <RecordManualPaymentModal schools={tenants} isOpen={manualPaymentOpen} onClose={() => setManualPaymentOpen(false)} onSubmit={recordPayment} />
       <ImpersonationModal session={impersonation} onClose={() => setImpersonation(null)} />
     </>

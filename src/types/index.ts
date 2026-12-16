@@ -113,6 +113,8 @@ export interface TenantSchool {
   planId?: string | null;
   /** Free-plan limits agreed for this school (empty = standard 100 students / 10 staff). */
   planLimits?: { students?: number; staff?: number } | null;
+  /** The term the school is in now (or the one today falls in), with its dates. */
+  currentTerm?: { id: string; name: string; session: string; startDate: string; endDate: string } | null;
   institutionType?: InstitutionType;
 }
 
