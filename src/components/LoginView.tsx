@@ -22,7 +22,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, isLoading }) => {
     <div className="flex min-h-screen items-center justify-center bg-app px-4 py-12">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-brand-600 text-lg font-bold text-white">S</div>
+          <div className="flex size-14 items-center justify-center rounded-xl bg-white ring-1 ring-slate-200 dark:ring-slate-700">
+            <img src="/logo.png" alt="Schola" className="size-11 object-contain" />
+          </div>
           <h1 className="mt-4 text-xl font-semibold text-slate-900 dark:text-white">Sign in to Schola Admin</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">For the Schola team only.</p>
         </div>

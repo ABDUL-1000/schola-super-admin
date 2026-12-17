@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { toast } from 'sonner';
 import type { DeletionPreview, TenantSchool } from '@/types';
-import { api } from '@/lib/api';
+import { api, APP_DOMAIN, plansApi, type SchoolAddress } from '@/lib/api';
 import { Button, Field, Input, Modal, Textarea } from '@/components/ui';
 
 /** Suspend: the school and all its staff, students and parents are blocked until reactivated. */
@@ -123,6 +124,124 @@ export const ChangeEmailModal: React.FC<{
           <li>• We'll email both the old and the new address.</li>
           <li>• Staff, students and parents aren't affected.</li>
         </ul>
+      </form>
+    </Modal>
+  );
+};
+
+const fmtDay = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const errText = (e: any, fallback: string) => e?.response?.data?.message || e?.message || fallback;
+
+/** Move a school to a new subdomain. The old one forwards there for 6 months. */
+export const ChangeAddressModal: React.FC<{
+  school: TenantSchool | null;
+  onClose: () => void;
+  onChanged: () => void | Promise<void>;
+}> = ({ school, onClose, onChanged }) => {
+  const [slug, setSlug] = useState('');
+  const [info, setInfo] = useState<SchoolAddress | null>(null);
+  const [check, setCheck] = useState<{ slug: string; available: boolean; problem: string | null } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setSlug('');
+    setCheck(null);
+    setInfo(null);
+    if (school) plansApi.address(school.id).then(setInfo).catch(() => {});
+  }, [school?.id]);
+
+  const clean = slug.trim().toLowerCase();
+  useEffect(() => {
+    if (!school || !clean || clean === school.slug) return setCheck(null);
+    const t = setTimeout(() => {
+      plansApi.checkAddress(school.id, clean).then(setCheck).catch(() => setCheck(null));
+    }, 350);
+    return () => clearTimeout(t);
+  }, [clean, school?.id]);
+
+  if (!school) return null;
+  const current = check?.slug === clean ? check : null;
+  const valid = !!clean && clean !== school.slug && !!current?.available;
+
+  const submit = async () => {
+    if (!valid) return;
+    setBusy(true);
+    try {
+      const res = await plansApi.changeAddress(school.id, clean);
+      toast.success(res.message);
+      await onChanged();
+      onClose();
+    } catch (e: any) {
+      toast.error(errText(e, "Couldn't change the web address."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      busy={busy}
+      size="sm"
+      title={`Change ${school.schoolName}'s web address`}
+      description="Only do this when the school has asked, e.g. they renamed or want a clearer address."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button onClick={submit} loading={busy} disabled={!valid}>
+            Change address
+          </Button>
+        </>
+      }
+    >
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <Field label="Current address">
+          <Input value={`${school.slug}.${APP_DOMAIN}`} disabled />
+        </Field>
+        <Field
+          label="New address"
+          hint={
+            !clean
+              ? 'Lowercase letters, numbers and hyphens; 3–40 characters.'
+              : clean === school.slug
+                ? 'That is the current address.'
+                : current
+                  ? current.available
+                    ? `✓ ${clean}.${APP_DOMAIN} is free.`
+                    : current.problem ?? 'Not available.'
+                  : 'Checking…'
+          }
+        >
+          <div className="flex items-center gap-2">
+            <Input value={slug} onChange={(e) => setSlug(e.target.value.replace(/\s+/g, '-'))} placeholder="e.g. greenfield" autoFocus />
+            <span className="shrink-0 text-sm text-slate-500">.{APP_DOMAIN}</span>
+          </div>
+        </Field>
+        <ul className="space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+          <li>• The old address forwards to the new one for 6 months, and no other school can take it meanwhile.</li>
+          <li>• The school admin signs in again once at the new address.</li>
+          <li>• Registration numbers keep their current prefix. Staff, student and parent portals and apps aren't affected.</li>
+          <li>• We'll email the school and notify them in Schola.</li>
+        </ul>
+        {info && info.redirects.length > 0 && (
+          <div className="rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-700">
+            <p className="font-medium">Old addresses still forwarding</p>
+            {info.redirects.map((r) => (
+              <p key={r.slug} className="text-slate-500">
+                {r.slug}.{APP_DOMAIN} · until {fmtDay(r.expiresAt)}
+              </p>
+            ))}
+          </div>
+        )}
       </form>
     </Modal>
   );
