@@ -33,6 +33,8 @@ interface DynamicFeeModalProps {
 }
 
 const day = (iso?: string | null) => (iso ? iso.split('T')[0] : '');
+/** A picked date runs to the end of that day in Nigeria (23:59:59 WAT). */
+const endOfDay = (d: string) => `${d}T22:59:59.000Z`;
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const errText = (e: any, fallback: string) => e?.response?.data?.message || e?.message || fallback;
 
@@ -183,6 +185,46 @@ const Form: React.FC<{ school: TenantSchool } & Omit<DynamicFeeModalProps, 'scho
     });
   }, [school.id]);
   const chosen = plans.find((p) => p.id === planId) ?? null;
+  // "Paid until" to suggest: the end of the school's current term, else ~a term from today.
+  const suggestedUntil = (() => {
+    const end = school.currentTerm?.endDate;
+    if (end && new Date(end) > new Date()) return day(end);
+    return day(new Date(Date.now() + 105 * 86_400_000).toISOString());
+  })();
+  // What the school will be on after saving (same rules as the server).
+  const after = (() => {
+    const now = Date.now();
+    const fut = (d: string) => !!d && new Date(endOfDay(d)).getTime() > now;
+    if (status === 'TRIAL' && fut(expiry)) return { paid: false, text: `Free trial until ${expiry}` };
+    const paidOk = status === 'ACTIVE' && (!expiry || fut(expiry));
+    const graceOk = (status === 'ACTIVE' || status === 'GRACE_PERIOD') && fut(grace);
+    if (paidOk || graceOk || (status === 'GRACE_PERIOD' && !grace)) {
+      const name = chosen ? `${chosen.name} plan` : 'Standard plan (every feature)';
+      const until = paidOk ? (expiry ? ` until ${expiry}` : ' with no end date') : grace ? ` (overdue, grace until ${grace})` : ' (overdue)';
+      return { paid: true, text: name + until };
+    }
+    return { paid: false, text: 'Free plan' };
+  })();
+  const pickPlan = (id: string) => {
+    setPlanId(id);
+    // A paid plan only applies while the subscription is Active and paid up.
+    if (id && !(status === 'ACTIVE' && (!expiry || new Date(endOfDay(expiry)) > new Date()))) {
+      setStatus('ACTIVE');
+      setExpiry(suggestedUntil);
+    }
+  };
+  const afterLine = (
+    <p
+      className={`rounded-lg px-3 py-2 text-sm ${
+        planId && !after.paid
+          ? 'bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
+          : 'bg-slate-50 text-slate-600 dark:bg-slate-950 dark:text-slate-400'
+      }`}
+    >
+      After you save: <strong className="text-slate-900 dark:text-white">{after.text}</strong>.
+      {planId && !after.paid && ' The plan you picked only applies while Status is Active and Paid until is a future date (or empty).'}
+    </p>
+  );
   // What the school's plan includes before any per-school change.
   const planModules = chosen
     ? chosen.modules
@@ -249,8 +291,8 @@ const Form: React.FC<{ school: TenantSchool } & Omit<DynamicFeeModalProps, 'scho
         subscriptionStatus: status,
         isLocked: locked,
         lockReason: locked ? lockReason.trim() || 'Locked by the Schola team.' : null,
-        subscriptionExpiresAt: expiry ? new Date(expiry).toISOString() : null,
-        gracePeriodEndsAt: grace ? new Date(grace).toISOString() : null,
+        subscriptionExpiresAt: expiry ? endOfDay(expiry) : null,
+        gracePeriodEndsAt: grace ? endOfDay(grace) : null,
         planLimits:
           maxStudents || maxStaff
             ? { students: maxStudents ? parseInt(maxStudents, 10) : null, staff: maxStaff ? parseInt(maxStaff, 10) : null }
@@ -313,7 +355,7 @@ const Form: React.FC<{ school: TenantSchool } & Omit<DynamicFeeModalProps, 'scho
               What they get while paid up. Schools normally choose and pay themselves; set it here for offline payments or deals.
             </p>
           </div>
-          <Select value={planId} onChange={(e) => setPlanId(e.target.value)} className="sm:max-w-xs">
+          <Select value={planId} onChange={(e) => pickPlan(e.target.value)} className="sm:max-w-xs">
             <option value="">No plan (paid before plans: everything)</option>
             {plans.map((p) => (
               <option key={p.id} value={p.id}>
@@ -322,6 +364,7 @@ const Form: React.FC<{ school: TenantSchool } & Omit<DynamicFeeModalProps, 'scho
             ))}
           </Select>
           {chosen && <p className="text-xs text-slate-500">Includes: {catalog.filter((m) => chosen.modules.includes(m.key)).map((m) => m.label).join(', ') || 'the basics only'}.</p>}
+          {afterLine}
         </section>
 
         <section className="space-y-3 border-t border-slate-200 pt-6 dark:border-slate-800">
@@ -433,6 +476,7 @@ const Form: React.FC<{ school: TenantSchool } & Omit<DynamicFeeModalProps, 'scho
               . To give them a paid plan, set Status to Active and the Paid until date.
             </p>
           )}
+          {afterLine}
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Status">
               <Select value={status} onChange={(e) => setStatus(e.target.value as SubscriptionStatus)}>
