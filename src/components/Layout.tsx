@@ -43,7 +43,7 @@ const NAV: Array<{ tab: NavTab; label: string; icon: React.ReactNode }> = [
 const Brand = () => (
   <div className="flex items-center gap-2.5">
     <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white ring-1 ring-slate-200 dark:ring-slate-700">
-      <img src="/logo.png" alt="" className="size-6 object-contain" />
+      <img src="/logo.png?v=2" alt="" className="size-6 object-contain" />
     </div>
     <div className="leading-tight">
       <div className="text-sm font-semibold text-slate-900 dark:text-white">Schola</div>
