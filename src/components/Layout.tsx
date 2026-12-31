@@ -17,6 +17,7 @@ import {
   GraduationCap,
   BookOpenCheck,
   MonitorSmartphone,
+  Wallet,
   X,
 } from 'lucide-react';
 import type { AdminUser } from '@/types';
@@ -36,6 +37,7 @@ const NAV: Array<{ tab: NavTab; label: string; icon: React.ReactNode }> = [
   { tab: 'lessons', label: 'Lesson builder', icon: <BookOpenCheck className="size-4" /> },
   { tab: 'learning', label: 'Learning prices', icon: <GraduationCap className="size-4" /> },
   { tab: 'ai', label: 'AI usage', icon: <Sparkles className="size-4" /> },
+  { tab: 'aipacks', label: 'AI packs & fund', icon: <Wallet className="size-4" /> },
   { tab: 'centres', label: 'Exam centres & apps', icon: <MonitorSmartphone className="size-4" /> },
   { tab: 'activity', label: 'Activity', icon: <History className="size-4" /> },
 ];
