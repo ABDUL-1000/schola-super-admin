@@ -36,6 +36,7 @@ import { LearningPricingView } from '@/components/LearningPricingView';
 import { LessonBuilderView } from '@/components/learn/LessonBuilderView';
 import { LearnSalesView } from '@/components/learn/LearnSalesView';
 import { AiUsageView } from '@/components/AiUsageView';
+import { AiPacksView } from '@/components/AiPacksView';
 import { ActivityView } from '@/components/ActivityView';
 import { ExamCentresView } from '@/components/ExamCentresView';
 
@@ -83,6 +84,7 @@ const PAGES: Record<NavTab, { title: string; description: string; doc: string }>
     description: "Schools' offline Exam Centres (online or not, lab PCs, unsynced exams) and Schola's phone apps per school. Remove a centre or turn the Exam Centre off for a school.",
     doc: 'Exam centres',
   },
+  aipacks: { title: 'AI packs & fund', description: 'AI for Teachers: the packs schools and teachers buy, the AI fund that pays the AI provider, and packs paid by bank transfer or given free.', doc: 'AI packs' },
   ai: { title: 'AI usage', description: "How much AI each school uses, the default limits every school gets, and limits for individual schools.", doc: 'AI usage' },
 };
 
@@ -457,6 +459,7 @@ export const App: React.FC = () => {
               </div>
             )}
             {currentTab === 'ai' && <AiUsageView />}
+            {currentTab === 'aipacks' && <AiPacksView />}
             {currentTab === 'centres' && <ExamCentresView />}
             {currentTab === 'activity' && <ActivityView schools={tenants} schoolId={activitySchoolId} onSchoolChange={setActivitySchoolId} />}
             {currentTab === 'fees' && <FeePaymentsView />}
